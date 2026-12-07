@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../../api/api";
 import HomeButton from "../../components/HomeButton";
@@ -44,15 +44,19 @@ function ManageUsers() {
       .join(" | ");
   };
 
-  const loadUsers = async () => {
+  const loadUsers = useCallback(async (filters = {}) => {
     try {
       setLoading(true);
       setError("");
 
       const params = {};
-      if (search.trim()) params.search = search.trim();
-      if (role) params.role = role;
-      if (active) params.is_active = active;
+
+      if (filters.search?.trim()) {
+        params.search = filters.search.trim();
+      }
+
+      if (filters.role) params.role = filters.role;
+      if (filters.active) params.is_active = filters.active;
 
       const response = await API.get("/accounts/users/", { params });
 
@@ -63,7 +67,7 @@ function ManageUsers() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     const access = localStorage.getItem("access");
@@ -82,11 +86,11 @@ function ManageUsers() {
     }
 
     loadUsers();
-  }, [navigate]);
+  }, [navigate, loadUsers]);
 
   const handleSearch = (e) => {
     e.preventDefault();
-    loadUsers();
+    loadUsers({ search, role, active });
   };
 
   const handleFormChange = (e) => {
@@ -107,6 +111,7 @@ function ManageUsers() {
       await API.post("/accounts/users/create/", form);
 
       setMessage("User created successfully!");
+
       setForm({
         username: "",
         email: "",
@@ -118,7 +123,7 @@ function ManageUsers() {
       });
 
       setShowForm(false);
-      await loadUsers();
+      await loadUsers({ search, role, active });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -135,11 +140,8 @@ function ManageUsers() {
         is_active: !user.is_active,
       });
 
-      setMessage(
-        `${user.username} status updated successfully.`
-      );
-
-      await loadUsers();
+      setMessage(`${user.username} status updated successfully.`);
+      await loadUsers({ search, role, active });
     } catch (err) {
       setError(getErrorMessage(err));
     }
@@ -159,10 +161,17 @@ function ManageUsers() {
       await API.delete(`/accounts/users/${user.id}/`);
 
       setMessage("User deleted successfully.");
-      await loadUsers();
+      await loadUsers({ search, role, active });
     } catch (err) {
       setError(getErrorMessage(err));
     }
+  };
+
+  const resetFilters = () => {
+    setSearch("");
+    setRole("");
+    setActive("");
+    loadUsers();
   };
 
   return (
@@ -192,23 +201,17 @@ function ManageUsers() {
 
         <div className="users-summary-card">
           <span>Admins</span>
-          <h2>
-            {users.filter((u) => u.role === "ADMIN").length}
-          </h2>
+          <h2>{users.filter((u) => u.role === "ADMIN").length}</h2>
         </div>
 
         <div className="users-summary-card">
           <span>Agents</span>
-          <h2>
-            {users.filter((u) => u.role === "AGENT").length}
-          </h2>
+          <h2>{users.filter((u) => u.role === "AGENT").length}</h2>
         </div>
 
         <div className="users-summary-card">
           <span>Customers</span>
-          <h2>
-            {users.filter((u) => u.role === "USER").length}
-          </h2>
+          <h2>{users.filter((u) => u.role === "USER").length}</h2>
         </div>
       </div>
 
@@ -320,44 +323,25 @@ function ManageUsers() {
             onChange={(e) => setSearch(e.target.value)}
           />
 
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-          >
+          <select value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="">All Roles</option>
             <option value="USER">USER</option>
             <option value="AGENT">AGENT</option>
             <option value="ADMIN">ADMIN</option>
           </select>
 
-          <select
-            value={active}
-            onChange={(e) => setActive(e.target.value)}
-          >
+          <select value={active} onChange={(e) => setActive(e.target.value)}>
             <option value="">All Status</option>
             <option value="true">Active</option>
             <option value="false">Inactive</option>
           </select>
 
           <button type="submit">Search</button>
+
           <button
             type="button"
             className="reset-filter-btn"
-            onClick={() => {
-              setSearch("");
-              setRole("");
-              setActive("");
-              setTimeout(() => {
-                API.get("/accounts/users/")
-                  .then((res) => {
-                    const data = res.data;
-                    setUsers(
-                      Array.isArray(data) ? data : data.results || []
-                    );
-                  })
-                  .catch((err) => setError(getErrorMessage(err)));
-              }, 0);
-            }}
+            onClick={resetFilters}
           >
             Reset
           </button>
@@ -455,7 +439,9 @@ function ManageUsers() {
 
         <div className="users-footer">
           Showing {users.length} users
-          <button onClick={loadUsers}>↻ Refresh</button>
+          <button onClick={() => loadUsers({ search, role, active })}>
+            ↻ Refresh
+          </button>
         </div>
       </div>
     </div>

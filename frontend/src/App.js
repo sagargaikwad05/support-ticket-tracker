@@ -1,8 +1,6 @@
 
 import React from "react";
-import { BrowserRouter, Routes, Route, Navigate
-  
-} from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Home from "./pages/Home";
 import Login from "./pages/auth/Login";
@@ -18,7 +16,6 @@ function App() {
   return (
     <BrowserRouter>
       <div className="app-layout">
-
         <main className="app-main">
           <Routes>
             <Route path="/" element={<Home />} />
@@ -27,14 +24,9 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/admin/users" element={<ManageUsers />} />
             <Route path="/my-tickets" element={<MyTickets />} />
-            
-
-            <Route path="/my-tickets" element={<MyTickets />} />
           </Routes>
         </main>
-
         <Footer />
-
       </div>
     </BrowserRouter>
   );
