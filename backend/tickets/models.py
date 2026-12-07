@@ -18,14 +18,8 @@ class Ticket(models.Model):
     description = models.TextField()
 
     category = models.CharField(
-        max_length=20,
-        choices=[
-            ('TECHNICAL', 'Technical'),
-            ('BILLING', 'Billing'),
-            ('ACCOUNT', 'Account'),
-            ('OTHER', 'Other')
-        ],
-        default='OTHER'
+    max_length=100,
+    default="Other"
     )
 
     priority = models.CharField(

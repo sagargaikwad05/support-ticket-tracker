@@ -68,6 +68,25 @@ class TicketDetailView(generics.RetrieveAPIView):
         return Ticket.objects.filter(created_by=user)
 
 
+class AgentListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        agents = User.objects.filter(
+            role="AGENT",
+            is_active=True
+        ).values(
+            "id",
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+            "phone_number"
+        )
+
+        return Response(list(agents))
+
+
 class TicketAssignView(APIView):
     permission_classes = [IsAdminRole]
 
@@ -106,7 +125,6 @@ class TicketStatusUpdateView(APIView):
         self.check_object_permissions(request, ticket)
 
         new_status = request.data.get("status")
-
         valid_statuses = Ticket.Status.values
 
         if new_status not in valid_statuses:

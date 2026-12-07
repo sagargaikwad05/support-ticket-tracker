@@ -3,11 +3,8 @@ from rest_framework import serializers
 from .models import User
 
 
-# 1. Registration Serializer
 class UserSerializer(serializers.Serializer):
-     
     id = serializers.IntegerField(read_only=True)
-
     username = serializers.CharField(min_length=4)
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, min_length=8)
@@ -19,53 +16,71 @@ class UserSerializer(serializers.Serializer):
     )
 
     def validate_username(self, value):
-        if User.objects.filter(username=value).exists():
+        if User.objects.filter(username__iexact=value).exists():
             raise serializers.ValidationError("Username already exists")
         return value
 
     def validate_email(self, value):
-        if User.objects.filter(email=value).exists():
+        if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("Email already exists")
         return value
 
     def validate_password(self, value):
-        if not any(char.isupper() for char in value):
-            raise serializers.ValidationError("Password needs uppercase letter")
-        if not any(char.islower() for char in value):
-            raise serializers.ValidationError("Password needs lowercase letter")
-        if not any(char.isdigit() for char in value):
-            raise serializers.ValidationError("Password needs a number")
+        if not any(c.isupper() for c in value):
+            raise serializers.ValidationError(
+                "Password needs an uppercase letter"
+            )
+        if not any(c.islower() for c in value):
+            raise serializers.ValidationError(
+                "Password needs a lowercase letter"
+            )
+        if not any(c.isdigit() for c in value):
+            raise serializers.ValidationError(
+                "Password needs a number"
+            )
         return value
 
     def validate_phone_number(self, value):
         if value and (not value.isdigit() or len(value) != 10):
-            raise serializers.ValidationError("Phone number must contain exactly 10 digits" )
+            raise serializers.ValidationError(
+                "Phone number must contain exactly 10 digits"
+            )
         return value
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
 
 
-
-class UserManagementSerializer(serializers.Serializer):
-
-    id = serializers.IntegerField(read_only=True)
-    username = serializers.CharField(required=False)
-    email = serializers.EmailField(required=False)
-    first_name = serializers.CharField(required=False)
-    last_name = serializers.CharField(required=False)
-    phone_number = serializers.CharField(
-        required=False, allow_blank=True
-    )
+# Admin creates USER, AGENT or ADMIN
+class AdminCreateUserSerializer(UserSerializer):
     role = serializers.ChoiceField(
-        choices=User.Role.choices, required=False
+        choices=User.Role.choices,
+        required=True
     )
-    is_active = serializers.BooleanField(required=False)
 
-    def update(self, instance, validated_data):
-        for field, value in validated_data.items():
-            setattr(instance, field, value)
+    def create(self, validated_data):
+        return User.objects.create_user(**validated_data)
 
-        instance.save()
-        return instance
-          
+
+# Admin views and updates users
+class UserManagementSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "phone_number",
+            "role",
+            "is_active",
+            "date_joined",
+            "last_login",
+        ]
+        read_only_fields = [
+            "id",
+            "date_joined",
+            "last_login",
+        ]
